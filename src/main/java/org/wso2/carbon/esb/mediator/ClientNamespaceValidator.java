@@ -20,45 +20,20 @@ package org.wso2.carbon.esb.mediator;
 import org.apache.synapse.MessageContext;
 import org.apache.synapse.mediators.AbstractMediator;
 
-import java.io.File;
-import java.net.URI;
 import java.util.regex.Pattern;
 
-/** Faults the flow unless clientNamespace resolves to a registry path under uriPath. */
+/** Faults the flow unless clientNamespace looks like host/path, e.g. usconfigr57.dayforcehcm.com/Api/ddn. */
 public class ClientNamespaceValidator extends AbstractMediator {
+
+    // Host without port or userinfo, then path segments where a dot may only sit between other characters.
+    private static final Pattern CLIENT_NAMESPACE =
+            Pattern.compile("[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*(/[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*)+");
 
     @Override
     public boolean mediate(MessageContext synCtx) {
         Object clientNamespace = synCtx.getProperty("uri.var.clientNamespace");
-        if (clientNamespace == null || !staysUnderUriPath(clientNamespace.toString())) {
-            handleException("Invalid clientNamespace: it resolves to a registry path outside uriPath", synCtx);
-        }
-        return true;
-    }
-
-    private static boolean staysUnderUriPath(String namespace) {
-        // The registry read only uses the part before '@', while the write uses the whole value.
-        for (String path : new String[] {namespace.split("@", -1)[0], namespace}) {
-            String decoded;
-            try {
-                // Decodes once like the registry does.
-                decoded = new File(URI.create("file:///" + path)).getPath();
-            } catch (IllegalArgumentException e) {
-                return false;
-            }
-            int depth = 0;
-            for (String segment : decoded.split(Pattern.quote(File.separator))) {
-                if ("..".equals(segment)) {
-                    if (--depth < 0) {
-                        return false;
-                    }
-                } else if (!segment.isEmpty() && !".".equals(segment)) {
-                    depth++;
-                }
-            }
-            if (depth == 0) {
-                return false;
-            }
+        if (clientNamespace == null || !CLIENT_NAMESPACE.matcher(clientNamespace.toString()).matches()) {
+            handleException("Invalid clientNamespace: expected a value like <host>/Api/<client>", synCtx);
         }
         return true;
     }
