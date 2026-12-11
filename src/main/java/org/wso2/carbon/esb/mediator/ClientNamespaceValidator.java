@@ -32,8 +32,8 @@ public class ClientNamespaceValidator extends AbstractMediator {
         Object clientNamespace = synCtx.getProperty("uri.var.clientNamespace");
         if (clientNamespace == null || clientNamespace.toString().contains("@")
                 || !staysUnderUriPath(clientNamespace.toString())) {
-            handleException("Invalid clientNamespace: it must not contain '@' and must resolve to a registry "
-                    + "path under uriPath", synCtx);
+            handleException("Invalid clientNamespace: it must not contain '@' and must resolve to a path "
+                    + "under uriPath", synCtx);
         } else {
             synCtx.setProperty("uri.var.registryPath",
                     registryPath(synCtx.getProperty("uri.var.uriPath"), clientNamespace.toString()));
