@@ -24,7 +24,7 @@ import java.io.File;
 import java.net.URI;
 import java.util.regex.Pattern;
 
-/** Faults the flow if clientNamespace contains '@' or does not resolve to a registry path under uriPath. */
+/** Validates clientNamespace and sets uri.var.registryPath, the registry path it maps to under uriPath. */
 public class ClientNamespaceValidator extends AbstractMediator {
 
     @Override
@@ -34,8 +34,20 @@ public class ClientNamespaceValidator extends AbstractMediator {
                 || !staysUnderUriPath(clientNamespace.toString())) {
             handleException("Invalid clientNamespace: it must not contain '@' and must resolve to a registry "
                     + "path under uriPath", synCtx);
+        } else {
+            synCtx.setProperty("uri.var.registryPath",
+                    registryPath(synCtx.getProperty("uri.var.uriPath"), clientNamespace.toString()));
         }
         return true;
+    }
+
+    // Joins uriPath and clientNamespace with exactly one '/' between them.
+    static String registryPath(Object uriPath, String clientNamespace) {
+        String base = uriPath == null ? "" : uriPath.toString();
+        if (!base.isEmpty() && !base.endsWith("/")) {
+            base = base + "/";
+        }
+        return base + clientNamespace.replaceFirst("^/+", "");
     }
 
     private static boolean staysUnderUriPath(String clientNamespace) {

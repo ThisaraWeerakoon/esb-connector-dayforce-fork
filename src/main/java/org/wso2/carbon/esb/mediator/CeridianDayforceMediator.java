@@ -28,12 +28,8 @@ public class CeridianDayforceMediator extends AbstractMediator {
     @Override
     public boolean mediate(MessageContext synCtx) {
         try {
-            String uriPath = synCtx.getProperty("uri.var.uriPath").toString();
-            if (!uriPath.endsWith("/")) {
-                uriPath = uriPath + "/";
-            }
+            String registryPath = synCtx.getProperty("uri.var.registryPath").toString();
             String clientNameSpaceKey = synCtx.getProperty("uri.var.clientNamespace").toString();
-            uriPath = uriPath + clientNameSpaceKey;
             String serviceUri = synCtx.getProperty("SERVICE_URI").toString() +
                     clientNameSpaceKey.substring(clientNameSpaceKey.lastIndexOf("/"));
             if (serviceUri.startsWith("http://")) {
@@ -41,8 +37,8 @@ public class CeridianDayforceMediator extends AbstractMediator {
             } else if (serviceUri.startsWith("https://")) {
                 serviceUri = serviceUri.substring(8);
             }
-            synCtx.getConfiguration().getRegistry().newResource(uriPath, false);
-            synCtx.getConfiguration().getRegistry().updateResource(uriPath, serviceUri);
+            synCtx.getConfiguration().getRegistry().newResource(registryPath, false);
+            synCtx.getConfiguration().getRegistry().updateResource(registryPath, serviceUri);
             synCtx.setProperty("uri.var.clientNamespace", serviceUri);
         } catch (Exception e) {
             log.error(e.getMessage(), e);

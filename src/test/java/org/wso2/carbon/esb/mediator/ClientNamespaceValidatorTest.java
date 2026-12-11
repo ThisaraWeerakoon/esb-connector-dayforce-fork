@@ -28,11 +28,35 @@ import org.testng.annotations.Test;
 public class ClientNamespaceValidatorTest {
 
     private static final String CLIENT_NAMESPACE = "uri.var.clientNamespace";
+    private static final String URI_PATH = "uri.var.uriPath";
+    private static final String REGISTRY_PATH = "uri.var.registryPath";
+
+    @DataProvider(name = "registryPaths")
+    public Object[][] registryPaths() {
+        return new Object[][]{
+                // uriPath, clientNamespace, expected registry path
+                {"connectors/Dayforce/", "usconfigr57.dayforcehcm.com/Api/ddn",
+                        "connectors/Dayforce/usconfigr57.dayforcehcm.com/Api/ddn"},
+                {"connectors/Dayforce", "usconfigr57.dayforcehcm.com/Api/ddn",
+                        "connectors/Dayforce/usconfigr57.dayforcehcm.com/Api/ddn"},
+                {"connectors/Dayforce/", "/usconfigr57.dayforcehcm.com/Api/ddn",
+                        "connectors/Dayforce/usconfigr57.dayforcehcm.com/Api/ddn"},
+                {"connectors/Dayforce", "/usconfigr57.dayforcehcm.com/Api/ddn",
+                        "connectors/Dayforce/usconfigr57.dayforcehcm.com/Api/ddn"},
+                {"connectors/Dayforce/", "//usconfigr57.dayforcehcm.com/Api/ddn",
+                        "connectors/Dayforce/usconfigr57.dayforcehcm.com/Api/ddn"},
+                {"connectors/Dayforce/", "usconfigr57.dayforcehcm.com/Api/ddn/",
+                        "connectors/Dayforce/usconfigr57.dayforcehcm.com/Api/ddn/"},
+                {"conf:connectors/Dayforce/", "usconfigr57.dayforcehcm.com/Api/ddn",
+                        "conf:connectors/Dayforce/usconfigr57.dayforcehcm.com/Api/ddn"}
+        };
+    }
 
     @DataProvider(name = "underUriPath")
     public Object[][] underUriPath() {
         return new Object[][]{
                 {"usconfigr57.dayforcehcm.com/Api/ddn"},
+                {"/usconfigr57.dayforcehcm.com/Api/ddn"},
                 {"usconfigr57.dayforcehcm.com/Api/acme.corp"},
                 {"usconfigr57.dayforcehcm.com:8443/Api/ddn"},
                 {"usconfigr57.dayforcehcm.com/Api/ddn/"},
@@ -75,12 +99,23 @@ public class ClientNamespaceValidatorTest {
         };
     }
 
+    @Test(dataProvider = "registryPaths")
+    public void joinsUriPathAndClientNamespaceWithOneSeparator(String uriPath, String clientNamespace,
+                                                               String expected) {
+        MessageContext synCtx = messageContext(uriPath, clientNamespace);
+
+        Assert.assertTrue(new ClientNamespaceValidator().mediate(synCtx));
+        Assert.assertEquals(synCtx.getProperty(REGISTRY_PATH), expected);
+        Assert.assertEquals(synCtx.getProperty(CLIENT_NAMESPACE), clientNamespace);
+    }
+
     @Test(dataProvider = "underUriPath")
     public void acceptsPathsUnderUriPath(String clientNamespace) {
         MessageContext synCtx = messageContext(clientNamespace);
 
         Assert.assertTrue(new ClientNamespaceValidator().mediate(synCtx));
         Assert.assertEquals(synCtx.getProperty(CLIENT_NAMESPACE), clientNamespace);
+        Assert.assertNotNull(synCtx.getProperty(REGISTRY_PATH));
     }
 
     @Test(dataProvider = "withAt")
@@ -105,11 +140,17 @@ public class ClientNamespaceValidatorTest {
         } catch (SynapseException e) {
             Assert.assertTrue(e.getMessage().startsWith("Invalid clientNamespace"), e.getMessage());
         }
+        Assert.assertNull(synCtx.getProperty(REGISTRY_PATH));
     }
 
     private static MessageContext messageContext(String clientNamespace) {
+        return messageContext("connectors/Dayforce/", clientNamespace);
+    }
+
+    private static MessageContext messageContext(String uriPath, String clientNamespace) {
         MessageContext synCtx = new Axis2MessageContext(
                 new org.apache.axis2.context.MessageContext(), new SynapseConfiguration(), null);
+        synCtx.setProperty(URI_PATH, uriPath);
         if (clientNamespace != null) {
             synCtx.setProperty(CLIENT_NAMESPACE, clientNamespace);
         }
