@@ -22,7 +22,6 @@ import org.apache.synapse.mediators.AbstractMediator;
 
 import java.io.File;
 import java.net.URI;
-import java.nio.file.Path;
 
 /** Validates clientNamespace and sets uri.var.registryPath, the registry path it maps to under uriPath. */
 public class ClientNamespaceValidator extends AbstractMediator {
@@ -53,9 +52,10 @@ public class ClientNamespaceValidator extends AbstractMediator {
     private static boolean staysUnderUriPath(String clientNamespace) {
         try {
             // Decodes the value once, as the registry does, and resolves it under a placeholder base.
-            Path base = new File(URI.create("file:///base/")).toPath();
-            Path path = new File(URI.create("file:///base/" + clientNamespace)).toPath().normalize();
-            return path.startsWith(base) && !path.equals(base);
+            URI base = new File(URI.create("file:///base/")).toURI();
+            URI path = new File(URI.create("file:///base/" + clientNamespace)).toURI().normalize();
+            URI relative = base.relativize(path);
+            return !relative.isAbsolute() && !relative.getPath().isEmpty();
         } catch (IllegalArgumentException e) {
             return false;
         }

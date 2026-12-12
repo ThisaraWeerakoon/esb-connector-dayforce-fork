@@ -22,11 +22,8 @@ import org.apache.synapse.SynapseException;
 import org.apache.synapse.config.SynapseConfiguration;
 import org.apache.synapse.core.axis2.Axis2MessageContext;
 import org.testng.Assert;
-import org.testng.SkipException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
-
-import java.io.File;
 
 public class ClientNamespaceValidatorTest {
 
@@ -61,6 +58,7 @@ public class ClientNamespaceValidatorTest {
                 {"usconfigr57.dayforcehcm.com/Api/ddn"},
                 {"/usconfigr57.dayforcehcm.com/Api/ddn"},
                 {"usconfigr57.dayforcehcm.com/Api/acme.corp"},
+                {"usconfigr57.dayforcehcm.com:8443/Api/ddn"},
                 {"usconfigr57.dayforcehcm.com/Api/ddn/"},
                 {"usconfigr57.dayforcehcm.com"},
                 // Dot segments, empty segments and percent-encoding that still stay under uriPath.
@@ -118,14 +116,6 @@ public class ClientNamespaceValidatorTest {
         Assert.assertTrue(new ClientNamespaceValidator().mediate(synCtx));
         Assert.assertEquals(synCtx.getProperty(CLIENT_NAMESPACE), clientNamespace);
         Assert.assertNotNull(synCtx.getProperty(REGISTRY_PATH));
-    }
-
-    @Test
-    public void acceptsPortOutsideWindows() {
-        if (File.separatorChar == '\\') {
-            throw new SkipException("A Windows path can't contain ':'");
-        }
-        acceptsPathsUnderUriPath("usconfigr57.dayforcehcm.com:8443/Api/ddn");
     }
 
     @Test(dataProvider = "withAt")
